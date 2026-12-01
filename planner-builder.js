@@ -405,13 +405,16 @@
     function quality(d){
       const r=d.documentLanguage==='ru',topic=d.fields[4];
       const ids=officialCurriculum.matched[d.textbook?.id]?.[topic]||[];
-      const goal=ids.length?officialCurriculum.goals[ids[0]][d.documentLanguage]:'';
+      const goal=ids.length?officialCurriculum.goals[ids[0]][d.documentLanguage]:d.teacherGoal?.text||'';
       const stage=d.rows.find(row=>/практик|тәжірибе/i.test(row[0]))||[];
       const norm=s=>(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
       const minutes=s=>Number((s||'').match(/(?:^|\D)(\d+)\s*(?:мин|минут)/i)?.[1]||0);
       const times=d.rows.map(row=>minutes(row[0]));
       const total=times.reduce((a,b)=>a+b,0),duration=minutes(d.fields[3])||Number(d.fields[3]);
       const warnings=[];
+      const gaps=schoolFields.filter(([key])=>key!=='curriculum'&&!String(d.schoolDetails?.[key]??'').trim()).map(([,rus,kaz])=>r?rus:kaz);
+      if(!d.fields[2])gaps.push(r?'Дата':'Күні');
+      if(gaps.length)warnings.push((r?'Заполните сведения для школьного плана: ':'Мектеп жоспарының деректерін толтырыңыз: ')+gaps.join(', ')+'.');
       if(!activityFor(d.textbook?.id,topic,d.documentLanguage)&&!d.textbook?.excerpt&&!/^(кеңістіктегі векторлар|векторы в пространстве)/i.test(topic))
         warnings.push(r?'Для этой темы в библиотеке нет задания с готовым ответом. В разделе «Изменить план» уточните условие в колонке ученика и внесите ожидаемый ответ в оценивание.':'Бұл тақырыпқа дайын жауабы бар тапсырма табылмады. «Жоспарды өзгерту» бөлімінде оқушы бағанына нақты шартты, бағалау бағанына күтілетін жауапты жазыңыз.');
       if(!ids.length)warnings.push(r?'Черновик. Откройте программу №399 и сверьте цель с темой до проведения урока.':'Жоба. Сабақты өткізер алдында №399 бағдарламасын ашып, мақсатты тақырыппен салыстырыңыз.');
@@ -438,7 +441,7 @@
     function qualityHtml(d){
       const {r,goal,ids,stage,total,duration,profile,warnings}=quality(d);
       const labels=r?['Цель программы','Критерий успеха','Практическое задание','Как проверить результат']:['Бағдарлама мақсаты','Жетістік өлшемі','Практикалық тапсырма','Нәтижені тексеру'];
-      const values=[goal?ids[0].split('|')[1]+' — '+goal:(d.teacherGoal?.text|| (r?'Требует сверки с программой':'Бағдарламамен салыстыру қажет')),d.fields[7],stage[2],stage[3]];
+      const values=[ids.length?ids[0].split('|')[1]+' — '+goal:(d.teacherGoal?.text|| (r?'Требует сверки с программой':'Бағдарламамен салыстыру қажет')),d.fields[7],stage[2],stage[3]];
       const item=(label,value)=>'<p><b>'+escape(label)+'</b> '+escape(value||'—')+'</p>';
       return '<section><h2>'+(r?'Проверка плана урока':'Сабақ жоспарын тексеру')+'</h2>'+labels.map((v,i)=>item(v,values[i])).join('')+
         item(r?'Время этапов':'Кезеңдер уақыты',total+' / '+(duration||'—')+' мин')+
@@ -463,9 +466,10 @@
       if(activity)html+='<div style="page-break-before:always"><h2>'+(r?'Материал для учителя':'Мұғалімге арналған материал')+'</h2>'+block(activity[3])+block(d.fields[11])+'</div>';
       return html;
     }
-    function readFormData(){const fields=Array(13).fill('');const outRu=docLang.value==='ru',subject=subjects().find(pair=>pair[0]===subjectSelect.value),grade=grades().find(pair=>pair[0]===gradeSelect.value);fields[0]=subjectSelect.value==='__other'?customSubjectInput.value.trim():subject?(outRu?subject[1]:subject[0]):'';fields[1]=gradeSelect.value==='__other'?customGradeInput.value.trim():grade?(outRu?grade[1]:grade[0]):'';for(const el of form.querySelectorAll('[data-pb-field]'))fields[Number(el.dataset.pbField)]=el.value.trim();syncOfficialGoal(fields);return {schoolDetails:Object.fromEntries([...schoolDetails.querySelectorAll('[data-school-field]')].map(el=>[el.dataset.schoolField,el.value.trim()])),textbook:textbookMode?{method:form.querySelector('#pbMethod')?.value||'subject',id:form.querySelector('#pbBookSelect')?.value||'',languageFilter:form.querySelector('#pbSchoolLanguage')?.value,schoolLanguage:TEXTBOOK_CATALOG.find(b=>b.id===form.querySelector('#pbBookSelect')?.value)?.language||(form.querySelector('#pbSchoolLanguage')?.value==='all'?docLang.value:form.querySelector('#pbSchoolLanguage')?.value)||docLang.value,title:form.querySelector('#pbBookTitle')?.value.trim()||'',pages:form.querySelector('#pbBookPages')?.value.trim()||'',excerpt:form.querySelector('#pbBookText')?.value.trim()||''}:null,fields,rows:[...tbody.rows].map(row=>[...row.querySelectorAll('[data-pb-cell]')].map(x=>x.value.trim())),materials:materials.slice(),documentLanguage:docLang.value,author:panel.querySelector('#pbAuthor').value.trim()}}
+    function readFormData(){const fields=Array(13).fill('');const outRu=docLang.value==='ru',subject=subjects().find(pair=>pair[0]===subjectSelect.value),grade=grades().find(pair=>pair[0]===gradeSelect.value);fields[0]=subjectSelect.value==='__other'?customSubjectInput.value.trim():subject?(outRu?subject[1]:subject[0]):'';fields[1]=gradeSelect.value==='__other'?customGradeInput.value.trim():grade?(outRu?grade[1]:grade[0]):'';for(const el of form.querySelectorAll('[data-pb-field]'))fields[Number(el.dataset.pbField)]=el.value.trim();syncOfficialGoal(fields);return {schoolDetails:Object.fromEntries([...schoolDetails.querySelectorAll('[data-school-field]')].map(el=>[el.dataset.schoolField,el.value.trim()])),textbook:textbookMode?{classLevel:form.querySelector('#pbClassLevel')?.value||'mixed',method:form.querySelector('#pbMethod')?.value||'subject',id:form.querySelector('#pbBookSelect')?.value||'',languageFilter:form.querySelector('#pbSchoolLanguage')?.value,schoolLanguage:TEXTBOOK_CATALOG.find(b=>b.id===form.querySelector('#pbBookSelect')?.value)?.language||(form.querySelector('#pbSchoolLanguage')?.value==='all'?docLang.value:form.querySelector('#pbSchoolLanguage')?.value)||docLang.value,title:form.querySelector('#pbBookTitle')?.value.trim()||'',pages:form.querySelector('#pbBookPages')?.value.trim()||'',excerpt:form.querySelector('#pbBookText')?.value.trim()||''}:null,fields,rows:[...tbody.rows].map(row=>[...row.querySelectorAll('[data-pb-cell]')].map(x=>x.value.trim())),materials:materials.slice(),documentLanguage:docLang.value,author:panel.querySelector('#pbAuthor').value.trim()}}
     function readData(){
       const d=readFormData(), select=form.querySelector('#pbTopicSelect'), book=d.textbook;
+      d.teacherGoal=teacherGoal?.context===goalContext()?teacherGoal:null;
       if(!book||!select||select.value==='')return d;
       const sources=TEXTBOOK_CONTENTS[book.id]||[];const entry=sources.flatMap(src=>src.rows.map(row=>({row,part:src.part,url:src.url})))[Number(select.value)];
       if(!entry)return d;if(entry.row[1]!==d.fields[4]){d.fields[4]=entry.row[1];syncOfficialGoal(d.fields);}
@@ -573,6 +577,11 @@
         method.add(new Option(ru?'Исследование в парах':'Жұптық зерттеу','research'));
         method.add(new Option(ru?'Практикум с взаимопроверкой':'Өзара тексеру практикумы','practice'));
         method.value=old?.textbook?.method||'subject';methodLabel.append(method);optional.before(methodLabel);
+        const levelLabel=document.createElement('label'),level=document.createElement('select');
+        levelLabel.className='pb-field';level.id='pbClassLevel';
+        levelLabel.textContent=ru?'Подготовка класса к этой теме':'Сыныптың осы тақырыпқа дайындығы';
+        for(const [id,rus,kaz] of [['mixed','Разный уровень подготовки','Дайындығы әртүрлі'],['support','Нужна пошаговая поддержка','Қадамдық қолдау қажет'],['base','Готовы работать самостоятельно','Өздігінен жұмыс істеуге дайын'],['advanced','Готовы к углублению','Тереңдетіп оқуға дайын']])level.add(new Option(ru?rus:kaz,id));
+        level.value=old?.textbook?.classLevel||'mixed';levelLabel.append(level);methodLabel.before(levelLabel);
         const fileLabel=document.createElement('label');fileLabel.className='pb-field';
         fileLabel.textContent=ru?'Открыть свой учебник в TXT и выбрать фрагмент':'Өз оқулығыңызды TXT форматында ашып, үзінді таңдаңыз';
         const file=document.createElement('input');file.type='file';file.accept='.txt,text/plain';fileLabel.append(file);
@@ -624,7 +633,7 @@
             goalNote.textContent=goalOptions.hidden?(ru?'Для этого класса и предмета формулировки ещё не подключены. Откройте программу выше и укажите рабочую цель в разделе редактирования.':'Бұл сынып пен пәнге мақсаттар әлі қосылмаған. Жоғарыдағы бағдарламаны ашып, өңдеу бөлімінде сабақ мақсатын көрсетіңіз.'):'';
           }catch{goalNote.textContent=ru?'Не удалось загрузить цели. Откройте программу по ссылке выше.':'Мақсаттар жүктелмеді. Жоғарыдағы бағдарлама сілтемесін ашыңыз.';}
         };
-        goalOptions.onchange=()=>{if(optionsContext!==goalContext()){goalOptions.hidden=true;return;}teacherGoal={context:optionsContext,text:goalOptions.value};saveDraft();};
+        goalOptions.onchange=()=>{if(optionsContext!==goalContext()){goalOptions.hidden=true;return;}teacherGoal=goalOptions.value?{context:optionsContext,text:goalOptions.value}:null;flushPlan();saveDraft();};
         form.addEventListener('change',()=>{const confirmed=officialCurriculum.matched[picker.value]?.[topicField.value];chooseGoal.hidden=Boolean(confirmed?.length);if(optionsContext!==goalContext()||chooseGoal.hidden){goalOptions.hidden=true;goalNote.textContent='';}});
         officialInfo.append(officialLink,officialText,chooseGoal,goalOptions,goalNote);content.append(officialInfo);
         const resultHeading=document.createElement('h3');resultHeading.textContent=ru?'Ваш план урока':'Сабақ жоспарыңыз';result.append(resultHeading);
@@ -843,14 +852,15 @@
         }
         const confirmed=officialCurriculum.matched[d.textbook?.id]?.[d.fields[4]];
         const langRu=outputRu(), practice=next.rows[2],middle=next.rows[1],last=next.rows[3];
-        const primary=confirmed?.length?officialCurriculum.goals[confirmed[0]][d.documentLanguage]:'';
+        const primary=confirmed?.length?officialCurriculum.goals[confirmed[0]][d.documentLanguage]:d.teacherGoal?.text||'';
         const profile=goalProfile(primary,langRu);
         if(profile){
           const task=profile.task+'. '+(langRu?'Используйте материал «':'«')+d.fields[4]+(langRu?'». Целевое действие: ':'» материалын қолданыңыз. Мақсатты әрекет: ')+primary+'.';
-          practice[2]=task;
+          const prepared=activityFor(d.textbook?.id,d.fields[4],d.documentLanguage);
+          practice[2]=prepared?prepared[2]+' '+task:task;
           practice[1]=(d.textbook?.method==='subject'?'':practice[1]+' ')+(langRu?'Дайте ученикам пример из параграфа и попросите показать результат по критерию.':'Оқушыларға параграфтан мысал беріп, өлшемге сай нәтиже көрсетуді сұраңыз.');
           next.fields[7]=profile.task+'. '+profile.key+'.';
-          practice[3]=(langRu?'Проверьте работу по признаку: ':'Жұмысты мына белгі бойынша тексеріңіз: ')+profile.key+'.';
+          practice[3]=(prepared?prepared[3]+' ':'')+(langRu?'Проверьте работу по признаку: ':'Жұмысты мына белгі бойынша тексеріңіз: ')+profile.key+'.';
         }else{
           const original=practice[1];
           practice[1]=langRu?'Предъявите задание из соседней колонки. Дайте время на самостоятельную попытку и попросите показать ход работы.':'Келесі бағандағы тапсырманы ұсыныңыз. Өздігінен орындауға уақыт беріп, жұмыс барысын көрсетуді сұраңыз.';
@@ -861,8 +871,24 @@
         middle[3]=(langRu?'Проверка в середине урока. Покажите первый шаг по теме «':'Сабақ ортасындағы тексеру. «')+d.fields[4]+(langRu?'» и объясните выбор партнёру. Если шаг неясен, разберите один пример вместе.':'» тақырыбы бойынша алғашқы қадамды көрсетіп, таңдауыңызды жұбыңызға түсіндіріңіз. Қадам түсініксіз болса, бір мысалды бірге талдаңыз.');
         last[2]=langRu?'Сдают выходной билет: свой результат, одно доказательство и оставшийся вопрос.':'Шығу билетін тапсырады: өз нәтижесі, бір дәлел және қалған бір сұрақ.';
         last[3]=(langRu?'Сопоставьте билет с критерием: ':'Шығу билетін мына өлшеммен салыстырыңыз: ')+(profile?.key||next.fields[7]);
-        if(confirmed?.length){
-          const aims=confirmed.map(id=>officialCurriculum.goals[id][d.documentLanguage]);
+        if(d.textbook){
+          const number=Number(d.fields[1].match(/\d+/)?.[0]),level=d.textbook.classLevel;
+          const say=(rus,kaz)=>langRu?rus:kaz;
+          const product=number<=4?say('Покажи результат рисунком, действием или коротким устным ответом.','Нәтижені суретпен, әрекетпен немесе қысқа ауызша жауаппен көрсет.'):
+            number<=9?say('Запиши результат и укажи факт или шаг, который его подтверждает.','Нәтижеңді жазып, оны растайтын деректі немесе қадамды көрсет.'):
+            say('Обоснуйте выбор способа и укажите условие, при котором вывод применим.','Тәсіл таңдауыңызды негіздеп, қорытындының қолданылу шартын көрсетіңіз.');
+          const routines={
+            support:[say('Разберите первый шаг на примере из параграфа. Оставьте образец перед классом.','Параграфтағы мысалмен алғашқы қадамды бірге талдаңыз. Үлгіні сыныпқа көрсетіп қойыңыз.'),say('Продолжи по образцу, затем выполни последний шаг самостоятельно.','Үлгі бойынша жалғастырып, соңғы қадамды өзің орында.'),say('Отметьте, какой шаг ученик выполнил без подсказки.','Оқушының қай қадамды көмексіз орындағанын белгілеңіз.')],
+            base:[say('Предложите сначала выполнить задание самостоятельно, затем обменяться решениями.','Тапсырманы алдымен өздігінен орындауды, кейін шешімдермен алмасуды ұсыныңыз.'),say('Сверь свой ответ с критерием и объясни одно исправление или подтвердившийся шаг.','Жауабыңды өлшеммен салыстырып, бір түзетуді немесе дұрыс қадамды түсіндір.'),say('Попросите указать место в работе, где выполнен критерий.','Жұмыстан өлшемнің орындалған тұсын көрсетуді сұраңыз.')],
+            advanced:[say('После основного задания предложите изменить одно условие примера из параграфа.','Негізгі тапсырмадан кейін параграфтағы мысалдың бір шартын өзгертуді ұсыныңыз.'),say('Предскажи, что изменится. Проверь предположение на новом примере и сравни результаты.','Не өзгеретінін болжа. Болжамды жаңа мысалда тексеріп, нәтижелерді салыстыр.'),say('Проверьте исходный ответ, изменённое условие и обоснованность второго вывода.','Бастапқы жауапты, өзгертілген шартты және екінші қорытындының негізін тексеріңіз.')],
+            mixed:[say('Предложите выбор: образец первого шага, самостоятельная работа или перенос на новый пример.','Алғашқы қадамның үлгісін, өздік жұмысты немесе жаңа мысалда қолдануды таңдауға мүмкіндік беріңіз.'),say('Выбери способ работы. В конце выполни один шаг индивидуально и поясни его.','Жұмыс тәсілін таңда. Соңында бір қадамды жеке орындап, түсіндір.'),say('Соберите индивидуальный ответ у каждого и оцените его по общему критерию.','Әр оқушының жеке жауабын жинап, ортақ өлшеммен бағалаңыз.')]
+          };
+          const [teach,act,check]=routines[level]||routines.mixed;
+          practice[1]+=' '+teach;practice[2]+=' '+act+' '+product;practice[3]+=' '+check;
+          next.fields[9]=teach+' '+act;last[2]=product;
+        }
+        if(primary){
+          const aims=confirmed?.length?confirmed.map(id=>officialCurriculum.goals[id][d.documentLanguage]):[primary];
           next.fields[6]=(outputRu()?'Тема «':'«')+d.fields[4]+(outputRu()?'». К концу урока ученик сможет: ':'» тақырыбы. Сабақ соңында оқушы орындай алатын әрекеттер: ')+aims.join('; ')+'.';
         }
         for(const [i,value] of Object.entries(next.fields)){const input=form.querySelector('[data-pb-field="'+i+'"]');if(input&&(selectionChanged||!input.value.trim()||!preserveRestored&&input.value===previous?.fields[i]))input.value=value;}
@@ -879,7 +905,7 @@
       flushPlan=()=>{clearTimeout(timer);regenerate();};const queue=()=>{clearTimeout(timer);timer=setTimeout(regenerate,450);};
       [subjectSelect,gradeSelect,customSubjectInput,customGradeInput,form.querySelector('[data-pb-field="4"]'),docLang].forEach(el=>{el.addEventListener('input',queue);el.addEventListener('change',queue);});
       const note=panel.querySelector('.pb-language>span');if(note)note.textContent=ru?'Текст создаётся на языке готового плана. Язык обучения в классе фильтрует учебники. Названия параграфов и ваш текст сохраняются в оригинале.':'Жоспар мәтіні «Дайын жоспар тілі» бойынша құрылады. Сыныптың оқыту тілі тек оқулықтар тізімін сүзеді. Параграф атаулары мен өз мәтініңіз түпнұсқа тілінде сақталады.';
-      if(textbookMode)['pbMethod','pbBookSelect','pbBookTitle','pbBookPages','pbBookText'].forEach(id=>{const input=form.querySelector('#'+id);input.addEventListener('input',queue);input.addEventListener('change',queue);});
+      if(textbookMode)['pbClassLevel','pbMethod','pbBookSelect','pbBookTitle','pbBookPages','pbBookText'].forEach(id=>{const input=form.querySelector('#'+id);input.addEventListener('input',queue);input.addEventListener('change',queue);});
       regenerate();
     }
     renderTopicIdeas();if(textbookMode)panel.querySelector('#pbTopicIdeas').parentElement.hidden=true;makeCatalogSuggestions();panel.style.display='flex';docLang.focus();
