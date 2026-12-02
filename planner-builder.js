@@ -16,7 +16,16 @@
       ru:['Объяснять смену сообществ и различать первичную и вторичную сукцессии.','На голой скале появились лишайники. На заброшенном поле через несколько лет вырос кустарник. На каком участке почва существовала до начала наблюдений?','Сравните стартовые условия двух участков. Предскажите, где травы смогут укорениться раньше, и обоснуйте ответ.','На поле сохранилась почва, поэтому возможна вторичная сукцессия. Заселение обнажённой породы без почвы относится к первичной сукцессии.','Составьте последовательность из трёх возможных стадий зарастания поля. Укажите одно условие, которое может изменить прогноз.'],
       kk:['Қауымдастықтардың ауысуын түсіндіру және бірінші реттік сукцессияны екінші реттік сукцессиядан ажырату.','Жалаңаш жартаста қына өсе бастады. Иесіз қалған егістікте бірнеше жылдан кейін бұта өсті. Қай жерде бақылауға дейін топырақ болған?','Екі аумақтың бастапқы жағдайын салыстырыңыз. Шөп қай жерде ертерек тамыр жая алады? Жауабыңызды негіздеңіз.','Егістікте топырақ сақталғандықтан, екінші реттік сукцессия жүруі мүмкін. Топырағы жоқ жалаңаш жыныстың қоныстануы — бірінші реттік сукцессия.','Егістіктің өсімдікпен жабылуының үш ықтимал кезеңін жазыңыз. Болжамды өзгерте алатын бір жағдайды көрсетіңіз.']}
   };
-  function activityFor(bookId,topic,lang){
+  function activityFor(bookId,topic,lang,level='mixed'){
+    if(/^(окружность и круг|шеңбер және дөңгелек|шеңбер мен дөңгелек)$/iu.test((topic||'').trim())){
+      const ru=lang==='ru';
+      const tasks={
+        support:ru?['Обведи край монеты и закрась область внутри. Покажи на рисунке окружность и круг. Проведи от центра до края отрезок длиной 2 см на отдельном чертеже. Каков диаметр?','Линия края — окружность, вся область с границей — круг. При радиусе 2 см диаметр равен 4 см.']:['Тиынның жиегін бастырып, ішін боя. Суреттен шеңбер мен дөңгелекті көрсет. Бөлек сызбада центрден шетіне дейін 2 см кесінді жүргіз. Диаметрі қандай?','Шеткі сызық — шеңбер, шекарасымен бірге алынған аймақ — дөңгелек. Радиус 2 см болса, диаметр 4 см.'],
+        advanced:ru?['Точки A и B лежат на окружности радиуса 3 см. Арман считает, что AB всегда равен 6 см. Сделай два чертежа и объясни, когда он прав.','AB равен 6 см, когда отрезок проходит через центр. Контрпример: концы двух перпендикулярных радиусов образуют хорду, которая короче диаметра.']:['A және B нүктелері радиусы 3 см шеңберде жатыр. Арман AB әрқашан 6 см дейді. Екі сызба салып, оның қай кезде дұрыс айтқанын түсіндір.','AB центр арқылы өткенде 6 см болады. Қарсы мысал: өзара перпендикуляр екі радиустың ұштарын қосатын хорда диаметрден қысқа.'],
+        base:ru?['Начерти окружность радиуса 3 см. Отметь точки на расстоянии 2, 3 и 4 см от центра. Какие точки принадлежат кругу? Какая лежит на окружности?','Точки на расстоянии 2 и 3 см принадлежат кругу. На окружности лежит точка на расстоянии 3 см. Точка на расстоянии 4 см вне круга.']:['Радиусы 3 см шеңбер сыз. Центрден 2, 3 және 4 см қашықтықтағы нүктелерді белгіле. Қай нүктелер дөңгелекке тиесілі? Қайсысы шеңберде жатыр?','2 және 3 см қашықтықтағы нүктелер дөңгелекке тиесілі. 3 см қашықтықтағы нүкте шеңберде жатыр. 4 см қашықтықтағы нүкте дөңгелектен тыс.']
+      };
+      return [ru?'Различать окружность и круг по чертежу.':'Сызба бойынша шеңбер мен дөңгелекті ажырату.',ru?'Сравните обод колеса и круглый диск. Как показать на бумаге их различие?':'Доңғалақтың жиегі мен дөңгелек дискіні салыстырыңдар. Айырмашылығын қалай бейнелейсіңдер?',...(tasks[level]||tasks.base),ru?'Изобрази круг радиуса 4 см, выдели его границу и подпиши диаметр.':'Радиусы 4 см дөңгелек салып, шекарасын белгіле және диаметрінің ұзындығын жаз.'];
+    }
     if(!['ru-440','kk-124'].includes(bookId))return null;
     const row=(TEXTBOOK_CONTENTS[bookId]||[]).flatMap(s=>s.rows).find(row=>row[1]===topic);
     return biologyActivities[row?.[0]]?.[lang]||null;
@@ -123,7 +132,7 @@
   ]
 ];
   const observableAims=[["Построить чертёж и обосновать решение с помощью геометрического свойства.","Сызба салып, шешімді геометриялық қасиетпен негіздеу."],["Самостоятельно восстановить шаг решения и проверить результат другим способом.","Шешудің бір қадамын өз бетінше орындап, нәтижені басқа тәсілмен тексеру."],["Отличить наблюдение от предположения и подобрать свидетельство для проверки объяснения.","Бақылауды болжамнан ажыратып, түсіндірмені тексеруге дерек таңдау."],["Описать положение объекта и объяснить закономерность с опорой на карту.","Нысанның орнын сипаттап, картаға сүйеніп заңдылықты түсіндіру."],["Установить связь между событием и его последствием, подтвердить вывод источником.","Оқиға мен салдары арасындағы байланысты анықтап, қорытындыны дерекпен растау."],["Объяснить смысл эпизода через поступок героя или деталь авторского текста.","Үзінді мағынасын кейіпкер әрекеті немесе мәтін бөлшегі арқылы түсіндіру."],["Сравнить два варианта высказывания и объяснить изменение формы или смысла.","Айтылымның екі нұсқасын салыстырып, тұлғасы не мағынасының өзгеруін түсіндіру."],["Выполнить алгоритм и проверить прогноз при изменении входных данных.","Алгоритмді орындап, бастапқы дерек өзгергендегі болжамды тексеру."],["Выбрать действие в заданной ситуации и обосновать его соответствующим правилом.","Жағдаятқа сай әрекет таңдап, оны ережемен негіздеу."],["Сравнить затраты и ожидаемый результат двух решений и объяснить выбор.","Екі шешімнің шығыны мен күтілетін нәтижесін салыстырып, таңдауды түсіндіру."],["Распознать повтор и изменение в музыкальном фрагменте и передать их ритмом.","Музыкалық үзіндідегі қайталау мен өзгерісті танып, ырғақпен көрсету."],["Показать последовательность движения и объяснить условия безопасного выполнения.","Қимыл ретін көрсетіп, қауіпсіз орындау шарттарын түсіндіру."],["Сравнить два законных хода с учётом возможного ответа соперника.","Қарсыластың ықтимал жауабын ескеріп, екі заңды жүрісті салыстыру."],["Сопоставить два эскиза и объяснить, как выбранная деталь влияет на результат.","Екі нобайды салыстырып, таңдалған бөлшектің нәтижеге ықпалын түсіндіру."]];
-  function classroomActivity(bookId,topic,lang,subject,grade){
+  function classroomActivity(bookId,topic,lang,subject,grade,classLevel='mixed'){
     if(/^(?:кеңістіктегі векторлар|векторы в пространстве|векторы в пространстве и их координаты)$/i.test(topic.trim())){
       return lang==='ru'?[
         'Найти координаты вектора и объяснить его направление.',
@@ -139,7 +148,7 @@
         'AC = (2; −1; 3) болса, C нүктесінің координаталарын тауып, орнына қою арқылы тексеріңіз.'
       ];
     }
-    const authored=activityFor(bookId,topic,lang);
+    const authored=activityFor(bookId,topic,lang,classLevel);
     if(authored)return authored;
     const ru=lang==='ru',book=TEXTBOOK_CATALOG.find(b=>b.id===bookId);
     const profile=subjectActivities.find(row=>new RegExp(row[0],'i').test(subject||book?.subject||''));
@@ -177,6 +186,23 @@
   const panel=document.getElementById('plannerPanel');
   const uiRu=()=>localStorage.getItem('ustaz-lang')==='ru';
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function learnerSupports(lang){
+    const r=lang==='ru';
+    return [
+      {id:'terms',label:r?'Нужно разобрать новые слова':'Жаңа сөздерді түсіндіру қажет',
+       teach:r?'Перед чтением выберите два ключевых слова из выбранного параграфа. Покажите пример первого и попросите объяснить второе своими словами.':'Оқу алдында таңдалған параграфтан екі тірек сөзді алыңыз. Біріншісіне мысал келтіріп, екіншісін өз сөзімен түсіндіруді сұраңыз.',
+       sheet:r?'Слово из параграфа: ______. Что оно означает в этом задании? ______. Мой пример: ______.':'Параграфтағы сөз: ______. Бұл тапсырмада қандай мағына береді? ______. Менің мысалым: ______.'},
+      {id:'steps',label:r?'Удобнее выполнять по шагам':'Қадамдап орындау ыңғайлы',
+       teach:r?'Откройте только первый шаг задания. Когда ученик покажет промежуточный результат, предложите следующий шаг.':'Тапсырманың бірінші қадамын ғана көрсетіңіз. Оқушы аралық нәтижесін көрсеткенде келесі қадамға көшіңіз.',
+       sheet:r?'Отмечай по ходу работы: □ понял условие  □ выполнил первый шаг  □ проверил результат. Первый шаг в моей работе: ______.':'Жұмыс барысында белгіле: □ шартты түсіндім  □ алғашқы қадамды орындадым  □ нәтижені тексердім. Менің алғашқы қадамым: ______.'},
+      {id:'response',label:r?'Нужен выбор формы ответа':'Жауап түрін таңдау қажет',
+       teach:r?'Предложите устный ответ, схему с подписями или запись. Если цель требует определённой формы, используйте альтернативу для подготовки и затем запросите итог в требуемой форме.':'Ауызша жауапты, жазулары бар сызбаны немесе жазбаша жауапты ұсыныңыз. Мақсат нақты жауап түрін талап етсе, балама түрін дайындыққа қолданып, соңында қажетті түрдегі жауапты алыңыз.',
+       sheet:r?'Как покажу результат? ______. Где в моём ответе видно выполнение критерия? ______.':'Нәтижені қалай көрсетемін? ______. Жауабымның қай тұсы өлшемге сай? ______.'},
+      {id:'extension',label:r?'Некоторые готовы закончить раньше':'Кей оқушылар ерте аяқтайды',
+       teach:r?'Закончившим основное задание предложите придумать второй пример по тому же критерию. Попросите одноклассника проверить его.':'Негізгі тапсырманы аяқтағандарға сол өлшемге сай екінші мысал құрастыруды ұсыныңыз. Сыныптасына тексертіңіз.',
+       sheet:r?'Мой второй пример по теме: ______. Ожидаемый результат: ______. Как его проверить: ______.':'Тақырып бойынша екінші мысалым: ______. Күтілетін нәтиже: ______. Тексеру тәсілім: ______.'}
+    ];
+  }
   const subjects=()=>typeof SUBJECT_LIST!=='undefined'?SUBJECT_LIST:[];
   const grades=()=>typeof GRADE_LIST!=='undefined'?GRADE_LIST:Array.from({length:11},(_,i)=>[`${i+1}-сынып`,`${i+1} класс`]);
   const topicIdeas={
@@ -453,7 +479,7 @@
         item(r?'Возможная ошибка':'Ықтимал қате',profile?.error||(r?'Ученик называет ответ, но пропускает обоснование.':'Оқушы жауабын атап, негіздемесін қалдырып кетеді.'))+'</section>';
     }
     function lessonHandouts(d){
-      const activity=classroomActivity(d.textbook?.id,d.fields[4],d.documentLanguage,d.fields[0],d.fields[1]);
+      const activity=classroomActivity(d.textbook?.id,d.fields[4],d.documentLanguage,d.fields[0],d.fields[1],d.textbook?.classLevel);
       const r=outputRu(),practice=d.rows.find(row=>/практик|тәжірибе/i.test(row[0]));
       if(!activity&&!practice)return '';
       const situation=d.textbook?.excerpt||activity?.[1]||'';
@@ -463,10 +489,12 @@
       let html='<div style="page-break-before:always"><h2>'+title+'</h2>'+block(d.fields[4]);
       if(situation)html+=block(situation);
       html+=block(task)+block(r?'Ответ и обоснование':'Жауап пен негіздеме')+block('________________________________________________')+block('________________________________________________')+'</div>';
+      const supports=learnerSupports(d.documentLanguage).filter(x=>d.textbook?.supports?.includes(x.id));
+      if(supports.length)html+='<h3>'+escape(r?'Опоры к заданию':'Тапсырмаға көмек')+'</h3>'+supports.map(x=>block(x.sheet)).join('');
       if(activity)html+='<div style="page-break-before:always"><h2>'+(r?'Материал для учителя':'Мұғалімге арналған материал')+'</h2>'+block(activity[3])+block(d.fields[11])+'</div>';
       return html;
     }
-    function readFormData(){const fields=Array(13).fill('');const outRu=docLang.value==='ru',subject=subjects().find(pair=>pair[0]===subjectSelect.value),grade=grades().find(pair=>pair[0]===gradeSelect.value);fields[0]=subjectSelect.value==='__other'?customSubjectInput.value.trim():subject?(outRu?subject[1]:subject[0]):'';fields[1]=gradeSelect.value==='__other'?customGradeInput.value.trim():grade?(outRu?grade[1]:grade[0]):'';for(const el of form.querySelectorAll('[data-pb-field]'))fields[Number(el.dataset.pbField)]=el.value.trim();syncOfficialGoal(fields);return {schoolDetails:Object.fromEntries([...schoolDetails.querySelectorAll('[data-school-field]')].map(el=>[el.dataset.schoolField,el.value.trim()])),textbook:textbookMode?{classLevel:form.querySelector('#pbClassLevel')?.value||'mixed',method:form.querySelector('#pbMethod')?.value||'subject',id:form.querySelector('#pbBookSelect')?.value||'',languageFilter:form.querySelector('#pbSchoolLanguage')?.value,schoolLanguage:TEXTBOOK_CATALOG.find(b=>b.id===form.querySelector('#pbBookSelect')?.value)?.language||(form.querySelector('#pbSchoolLanguage')?.value==='all'?docLang.value:form.querySelector('#pbSchoolLanguage')?.value)||docLang.value,title:form.querySelector('#pbBookTitle')?.value.trim()||'',pages:form.querySelector('#pbBookPages')?.value.trim()||'',excerpt:form.querySelector('#pbBookText')?.value.trim()||''}:null,fields,rows:[...tbody.rows].map(row=>[...row.querySelectorAll('[data-pb-cell]')].map(x=>x.value.trim())),materials:materials.slice(),documentLanguage:docLang.value,author:panel.querySelector('#pbAuthor').value.trim()}}
+    function readFormData(){const fields=Array(13).fill('');const outRu=docLang.value==='ru',subject=subjects().find(pair=>pair[0]===subjectSelect.value),grade=grades().find(pair=>pair[0]===gradeSelect.value);fields[0]=subjectSelect.value==='__other'?customSubjectInput.value.trim():subject?(outRu?subject[1]:subject[0]):'';fields[1]=gradeSelect.value==='__other'?customGradeInput.value.trim():grade?(outRu?grade[1]:grade[0]):'';for(const el of form.querySelectorAll('[data-pb-field]'))fields[Number(el.dataset.pbField)]=el.value.trim();syncOfficialGoal(fields);return {schoolDetails:Object.fromEntries([...schoolDetails.querySelectorAll('[data-school-field]')].map(el=>[el.dataset.schoolField,el.value.trim()])),textbook:textbookMode?{supports:[...form.querySelectorAll('[data-learner-support]:checked')].map(el=>el.dataset.learnerSupport),classLevel:form.querySelector('#pbClassLevel')?.value||'mixed',method:form.querySelector('#pbMethod')?.value||'subject',id:form.querySelector('#pbBookSelect')?.value||'',languageFilter:form.querySelector('#pbSchoolLanguage')?.value,schoolLanguage:TEXTBOOK_CATALOG.find(b=>b.id===form.querySelector('#pbBookSelect')?.value)?.language||(form.querySelector('#pbSchoolLanguage')?.value==='all'?docLang.value:form.querySelector('#pbSchoolLanguage')?.value)||docLang.value,title:form.querySelector('#pbBookTitle')?.value.trim()||'',pages:form.querySelector('#pbBookPages')?.value.trim()||'',excerpt:form.querySelector('#pbBookText')?.value.trim()||''}:null,fields,rows:[...tbody.rows].map(row=>[...row.querySelectorAll('[data-pb-cell]')].map(x=>x.value.trim())),materials:materials.slice(),documentLanguage:docLang.value,author:panel.querySelector('#pbAuthor').value.trim()}}
     function readData(){
       const d=readFormData(), select=form.querySelector('#pbTopicSelect'), book=d.textbook;
       d.teacherGoal=teacherGoal?.context===goalContext()?teacherGoal:null;
@@ -582,6 +610,17 @@
         levelLabel.textContent=ru?'Подготовка класса к этой теме':'Сыныптың осы тақырыпқа дайындығы';
         for(const [id,rus,kaz] of [['mixed','Разный уровень подготовки','Дайындығы әртүрлі'],['support','Нужна пошаговая поддержка','Қадамдық қолдау қажет'],['base','Готовы работать самостоятельно','Өздігінен жұмыс істеуге дайын'],['advanced','Готовы к углублению','Тереңдетіп оқуға дайын']])level.add(new Option(ru?rus:kaz,id));
         level.value=old?.textbook?.classLevel||'mixed';levelLabel.append(level);methodLabel.before(levelLabel);
+        const supportBox=document.createElement('details'),supportTitle=document.createElement('summary');
+        supportBox.className='pb-book-step';supportTitle.textContent=ru?'Что поможет ученикам?':'Оқушыларға не көмектеседі?';supportBox.append(supportTitle);
+        const supportGroup=document.createElement('fieldset'),supportLegend=document.createElement('legend');
+        supportLegend.textContent=ru?'Можно выбрать несколько вариантов':'Бірнеше нұсқаны таңдауға болады';supportGroup.append(supportLegend);
+        for(const choice of learnerSupports(ru?'ru':'kk')){
+          const label=document.createElement('label'),input=document.createElement('input');
+          input.type='checkbox';input.dataset.learnerSupport=choice.id;input.checked=(old?.textbook?.supports||[]).includes(choice.id);
+          label.style.display='block';input.style.width='auto';label.append(input,' '+choice.label);supportGroup.append(label);
+        }
+        supportBox.append(supportGroup);levelLabel.after(supportBox);
+        supportBox.addEventListener('change',()=>flushPlan());
         const fileLabel=document.createElement('label');fileLabel.className='pb-field';
         fileLabel.textContent=ru?'Открыть свой учебник в TXT и выбрать фрагмент':'Өз оқулығыңызды TXT форматында ашып, үзінді таңдаңыз';
         const file=document.createElement('input');file.type='file';file.accept='.txt,text/plain';fileLabel.append(file);
@@ -824,7 +863,7 @@
           next.rows[2][1]=(r?'Задание по предоставленному фрагменту. ':'Берілген үзінді бойынша тапсырма. ')+text+(r?' Объясните ответ с опорой на текст; если в фрагменте нет задания, составьте два вопроса и ответьте на них.':' Жауапты мәтінге сүйеніп түсіндіріңіз; үзіндіде тапсырма болмаса, екі сұрақ құрастырып, жауап беріңіз.');
           }
           next.rows[1][4]=next.rows[2][4]=(text?'':(r?'Учебник для сверки: ':'Салыстыруға арналған оқулық: '))+ref;
-          const lesson=classroomActivity(d.textbook.id,d.fields[4],d.documentLanguage,d.fields[0],d.fields[1]);
+          const lesson=classroomActivity(d.textbook.id,d.fields[4],d.documentLanguage,d.fields[0],d.fields[1],d.textbook?.classLevel);
           if(lesson){
             const [goal,situation,task,key,homework]=lesson;
             next.fields[6]=d.fields[4]+'. '+goal;
@@ -856,7 +895,7 @@
         const profile=goalProfile(primary,langRu);
         if(profile){
           const task=profile.task+'. '+(langRu?'Используйте материал «':'«')+d.fields[4]+(langRu?'». Целевое действие: ':'» материалын қолданыңыз. Мақсатты әрекет: ')+primary+'.';
-          const prepared=activityFor(d.textbook?.id,d.fields[4],d.documentLanguage);
+          const prepared=activityFor(d.textbook?.id,d.fields[4],d.documentLanguage,d.textbook?.classLevel);
           practice[2]=prepared?prepared[2]+' '+task:task;
           practice[1]=(d.textbook?.method==='subject'?'':practice[1]+' ')+(langRu?'Дайте ученикам пример из параграфа и попросите показать результат по критерию.':'Оқушыларға параграфтан мысал беріп, өлшемге сай нәтиже көрсетуді сұраңыз.');
           next.fields[7]=profile.task+'. '+profile.key+'.';
@@ -886,6 +925,10 @@
           const [teach,act,check]=routines[level]||routines.mixed;
           practice[1]+=' '+teach;practice[2]+=' '+act+' '+product;practice[3]+=' '+check;
           next.fields[9]=teach+' '+act;last[2]=product;
+          for(const choice of learnerSupports(d.documentLanguage).filter(x=>d.textbook.supports.includes(x.id))){
+            const stage=choice.id==='terms'?middle:practice;
+            stage[1]+=' '+choice.teach;
+          }
         }
         if(primary){
           const aims=confirmed?.length?confirmed.map(id=>officialCurriculum.goals[id][d.documentLanguage]):[primary];
