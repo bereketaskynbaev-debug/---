@@ -456,7 +456,7 @@
         (outputRu()?'Соответствие параграфа программе №399 ещё не подтверждено.':'Бұл параграфтың №399 бағдарламаға сәйкестігі әлі расталмаған.');
       if(!ids.length&&teacherGoal?.context===goalContext()){
         fields[5]=[...new Set(teacherGoal.text.match(/\b\d{1,2}\.\s*\d+\.\s*\d+\.\s*\d+/g)||[])].join(', ');codeField.value=fields[5];
-        officialField.value=(outputRu()?'Выбор учителя по программе №399. Сверьте с параграфом. ':'Мұғалім №399 бағдарламасынан таңдады. Параграфпен салыстырыңыз. ')+teacherGoal.text;
+        officialField.value=teacherGoal.text;
       }
       if(form.querySelector('#pbOfficialGoal'))form.querySelector('#pbOfficialGoal').textContent=officialField.value;
     }
@@ -571,7 +571,7 @@
       const date=d.fields[2].replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3.$2.$1');
       const meta=[[ruDoc?'Дата проведения':'Өткізілетін күні',date],[ruDoc?'Класс':'Сынып',d.fields[1]],[ruDoc?'ФИО учителя':'Мұғалімнің аты-жөні',school.teacher],[ruDoc?'Школа':'Мектеп',school.school]];
       const other=[[out.fields[0],d.fields[0]],[ruDoc?'Раздел':'Бөлім',school.unit],[ruDoc?'Присутствуют':'Қатысқандар',school.present],[ruDoc?'Отсутствуют':'Қатыспағандар',school.absent]];
-      const curriculum=(school.curriculum||'').replace(/^(Выбор учителя по программе[^:]*|Мұғалімнің бағдарлама бойынша таңдауы[^:]*):\s*/i,'');
+      const curriculum=(school.curriculum||'').replace(/^(?:Выбор учителя по программе №399\. Сверьте с параграфом\.\s*|Мұғалім №399 бағдарламасынан таңдады\. Параграфпен салыстырыңыз\.\s*)/i,'').replace(/^(Выбор учителя по программе[^:]*|Мұғалімнің бағдарлама бойынша таңдауы[^:]*):\s*/i,'');
       if(curriculum&&!/ещё не подтверждено|әлі расталмаған/i.test(curriculum))other.push([ruDoc?'Цель обучения':'Оқу мақсаты',curriculum]);
       const table='<div class="pb-table-wrap"><table class="pb-table" border="1" cellpadding="5" style="border-collapse:collapse;width:100%"><thead><tr>'+out.cols.map(v=>'<th>'+text(v)+'</th>').join('')+'</tr></thead><tbody>'+d.rows.map(row=>'<tr>'+row.map(v=>'<td>'+text(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
       const body='<h2>'+(ruDoc?'Тема урока':'Сабақтың тақырыбы')+' — '+text(d.fields[4])+'</h2>'+meta.map(v=>field(...v)).join('')+other.filter(v=>v[1]).map(v=>field(...v)).join('')+field(out.fields[6],d.fields[6])+field(out.fields[7],d.fields[7])+'<h3>'+(ruDoc?'Ход урока':'Сабақ барысы')+'</h3>'+table+(d.fields[11]?field(out.fields[11],d.fields[11]):'')+materialHtml(d.materials.filter(item=>safeUrl(item.url)));
