@@ -401,6 +401,37 @@
       label.append(input);schoolDetails.append(label);
     }
     form.querySelector('.pb-publish').before(schoolDetails);
+    const lessonHeader=document.createElement('section');
+    lessonHeader.className='pb-book-step';lessonHeader.id='pbLessonHeader';
+    const headerTitle=document.createElement('h3');
+    headerTitle.textContent=ru?'Сведения об уроке':'Сабақ туралы мәліметтер';
+    const headerFields=document.createElement('div');headerFields.className='pb-flow-choices';
+    const day=form.querySelector('[data-pb-field="2"]'),teacher=schoolDetails.querySelector('[data-school-field="teacher"]'),schoolName=schoolDetails.querySelector('[data-school-field="school"]');
+    for(const [input,title] of [[day,ru?'Дата проведения':'Өткізілетін күні'],[teacher,ru?'ФИО учителя':'Мұғалімнің аты-жөні'],[schoolName,ru?'Школа':'Мектеп']]){
+      input.required=true;
+      const label=input.closest('label'),caption=label.querySelector('span');
+      if(caption)caption.textContent=title;else if(label.firstChild?.nodeType===3)label.firstChild.textContent=title;
+      headerFields.append(label);
+    }
+    const headerHint=document.createElement('p');headerHint.className='pb-book-hint';headerHint.setAttribute('aria-live','polite');
+    lessonHeader.append(headerTitle,headerFields,headerHint);form.querySelector('.pb-fields').before(lessonHeader);
+    function missingLessonFields(){
+      const options=[
+        [day,ru?'дату проведения':'өткізілетін күнді'],[teacher,ru?'ФИО учителя':'мұғалімнің аты-жөнін'],[schoolName,ru?'школу':'мектепті'],
+        [gradeSelect.value==='__other'?customGradeInput:gradeSelect,ru?'класс':'сыныпты'],[form.querySelector('[data-pb-field="4"]'),ru?'тему урока':'сабақ тақырыбын']
+      ];
+      return options.filter(([el])=>!el.value.trim()||el.validity?.badInput);
+    }
+    function updateLessonHeader(){
+      const missing=missingLessonFields();
+      headerHint.textContent=missing.length?(ru?'Для составления плана укажите '+missing.map(x=>x[1]).join(', ')+'.':missing.map(x=>x[1]).join(', ')+' көрсетіңіз.'):'';
+      headerHint.hidden=!missing.length;
+      if(missing.length){
+        const preview=form.querySelector('#pbPreviewBox'),result=form.querySelector('#pbGeneratedPlan');
+        if(preview)preview.hidden=true;if(result)result.hidden=true;
+      }
+    }
+    updateLessonHeader();form.addEventListener('input',updateLessonHeader);form.addEventListener('change',updateLessonHeader);
     const appendixLabel=document.createElement('label'),appendixCheck=document.createElement('input');
     appendixCheck.type='checkbox';appendixCheck.checked=Boolean(old?.includeAppendix);
     appendixLabel.append(appendixCheck,ru?' Включить в Word рабочий лист и методические материалы':' Word құжатына жұмыс парағы мен әдістемелік материалдарды қосу');
@@ -499,7 +530,7 @@
       if(activity)html+='<div style="page-break-before:always"><h2>'+(r?'Материал для учителя':'Мұғалімге арналған материал')+'</h2>'+block(activity[3])+block(d.fields[11])+'</div>';
       return html;
     }
-    function readFormData(){const fields=Array(13).fill('');const outRu=docLang.value==='ru',subject=subjects().find(pair=>pair[0]===subjectSelect.value),grade=grades().find(pair=>pair[0]===gradeSelect.value);fields[0]=subjectSelect.value==='__other'?customSubjectInput.value.trim():subject?(outRu?subject[1]:subject[0]):'';fields[1]=gradeSelect.value==='__other'?customGradeInput.value.trim():grade?(outRu?grade[1]:grade[0]):'';for(const el of form.querySelectorAll('[data-pb-field]'))fields[Number(el.dataset.pbField)]=el.value.trim();syncOfficialGoal(fields);return {includeAppendix:appendixCheck.checked,schoolDetails:Object.fromEntries([...schoolDetails.querySelectorAll('[data-school-field]')].map(el=>[el.dataset.schoolField,el.value.trim()])),textbook:textbookMode?{supports:[...form.querySelectorAll('[data-learner-support]:checked')].map(el=>el.dataset.learnerSupport),classLevel:form.querySelector('#pbClassLevel')?.value||'mixed',method:form.querySelector('#pbMethod')?.value||'subject',id:form.querySelector('#pbBookSelect')?.value||'',languageFilter:form.querySelector('#pbSchoolLanguage')?.value,schoolLanguage:TEXTBOOK_CATALOG.find(b=>b.id===form.querySelector('#pbBookSelect')?.value)?.language||(form.querySelector('#pbSchoolLanguage')?.value==='all'?docLang.value:form.querySelector('#pbSchoolLanguage')?.value)||docLang.value,title:form.querySelector('#pbBookTitle')?.value.trim()||'',pages:form.querySelector('#pbBookPages')?.value.trim()||'',excerpt:form.querySelector('#pbBookText')?.value.trim()||''}:null,fields,rows:[...tbody.rows].map(row=>[...row.querySelectorAll('[data-pb-cell]')].map(x=>x.value.trim())),materials:materials.slice(),documentLanguage:docLang.value,author:panel.querySelector('#pbAuthor').value.trim()}}
+    function readFormData(){const fields=Array(13).fill('');const outRu=docLang.value==='ru',subject=subjects().find(pair=>pair[0]===subjectSelect.value),grade=grades().find(pair=>pair[0]===gradeSelect.value);fields[0]=subjectSelect.value==='__other'?customSubjectInput.value.trim():subject?(outRu?subject[1]:subject[0]):'';fields[1]=gradeSelect.value==='__other'?customGradeInput.value.trim():grade?(outRu?grade[1]:grade[0]):'';for(const el of form.querySelectorAll('[data-pb-field]'))fields[Number(el.dataset.pbField)]=el.value.trim();syncOfficialGoal(fields);return {includeAppendix:appendixCheck.checked,schoolDetails:Object.fromEntries([...form.querySelectorAll('[data-school-field]')].map(el=>[el.dataset.schoolField,el.value.trim()])),textbook:textbookMode?{supports:[...form.querySelectorAll('[data-learner-support]:checked')].map(el=>el.dataset.learnerSupport),classLevel:form.querySelector('#pbClassLevel')?.value||'mixed',method:form.querySelector('#pbMethod')?.value||'subject',id:form.querySelector('#pbBookSelect')?.value||'',languageFilter:form.querySelector('#pbSchoolLanguage')?.value,schoolLanguage:TEXTBOOK_CATALOG.find(b=>b.id===form.querySelector('#pbBookSelect')?.value)?.language||(form.querySelector('#pbSchoolLanguage')?.value==='all'?docLang.value:form.querySelector('#pbSchoolLanguage')?.value)||docLang.value,title:form.querySelector('#pbBookTitle')?.value.trim()||'',pages:form.querySelector('#pbBookPages')?.value.trim()||'',excerpt:form.querySelector('#pbBookText')?.value.trim()||''}:null,fields,rows:[...tbody.rows].map(row=>[...row.querySelectorAll('[data-pb-cell]')].map(x=>x.value.trim())),materials:materials.slice(),documentLanguage:docLang.value,author:panel.querySelector('#pbAuthor').value.trim()}}
     function readData(){
       const d=readFormData(), select=form.querySelector('#pbTopicSelect'), book=d.textbook;
       d.teacherGoal=teacherGoal?.context===goalContext()?teacherGoal:null;
@@ -530,7 +561,7 @@
     function safeUrl(value){try{const parsed=new URL(value);return ['https:','http:'].includes(parsed.protocol)?parsed.href:''}catch{return ''}}
     function renderMaterials(){materialList.innerHTML='';if(!materials.length){const empty=document.createElement('p');empty.className='pb-empty';empty.textContent=t.noMaterials;materialList.append(empty);return}materials.forEach((item,index)=>{const card=document.createElement('article');card.className='pb-material';const info=document.createElement('div'),title=document.createElement('b'),link=document.createElement('a'),note=document.createElement('p');title.textContent=`${t.kindNames[item.kind]||t.kindNames[6]} · ${item.title}`;link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.url;note.textContent=item.note||'';info.append(title,link);if(item.note)info.append(note);const remove=document.createElement('button');remove.type='button';remove.className='pb-remove';remove.textContent='×';remove.title=t.removeMaterial;remove.setAttribute('aria-label',t.removeMaterial);remove.onclick=()=>{materials.splice(index,1);renderMaterials();saveDraft()};card.append(info,remove);materialList.append(card)})}
     function escape(value){return esc(value)}
-    function valid(silent=false){if(textbookMode&&!form.querySelector('#pbBookTitle')?.value.trim()){if(!silent)status.textContent=ru?'Выберите учебник.':'Оқулықты таңдаңыз.';return false;}const topic=form.querySelector('[data-pb-field="4"]'),goal=form.querySelector('[data-pb-field="6"]'),subjectOkay=subjectSelect.value==='__other'?customSubjectInput.value.trim():subjectSelect.value,gradeOkay=gradeSelect.value==='__other'?customGradeInput.value.trim():gradeSelect.value;const okay=Boolean(subjectOkay&&gradeOkay&&topic.value.trim()&&goal.value.trim()&&tbody.rows.length);if(!okay){if(silent)return false;status.textContent=t.required;if(!subjectOkay)subjectSelect.focus();else if(!gradeOkay)gradeSelect.focus();else if(!topic.value.trim())topic.focus();else goal.focus();return false}return true}
+    function valid(silent=false){const missing=missingLessonFields();if(missing.length){if(!silent){updateLessonHeader();status.textContent=headerHint.textContent;missing[0][0].focus();}return false;}if(textbookMode&&!form.querySelector('#pbBookTitle')?.value.trim()){if(!silent)status.textContent=ru?'Выберите учебник.':'Оқулықты таңдаңыз.';return false;}const topic=form.querySelector('[data-pb-field="4"]'),goal=form.querySelector('[data-pb-field="6"]'),subjectOkay=subjectSelect.value==='__other'?customSubjectInput.value.trim():subjectSelect.value,gradeOkay=gradeSelect.value==='__other'?customGradeInput.value.trim():gradeSelect.value;const okay=Boolean(subjectOkay&&gradeOkay&&topic.value.trim()&&goal.value.trim()&&tbody.rows.length);if(!okay){if(silent)return false;status.textContent=t.required;if(!subjectOkay)subjectSelect.focus();else if(!gradeOkay)gradeSelect.focus();else if(!topic.value.trim())topic.focus();else goal.focus();return false}return true}
     function materialHtml(items){if(!items.length)return '';const outRu=outputRu(),labels=outRu?{kind:'Тип',title:'Название материала',url:'Ссылка',note:'Комментарий',kinds:['Презентация','Видео','Игра','Рабочий лист','Задания','Ссылка','Другое','Изображение']}:{kind:'Түрі',title:'Материал атауы',url:'Сілтеме',note:'Түсініктеме',kinds:['Презентация','Видео','Ойын','Жұмыс парағы','Тапсырмалар','Сілтеме','Басқа','Сурет']};return `<h2>${escape(outputLabels().materials)}</h2><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%"><thead><tr><th>${labels.kind}</th><th>${labels.title}</th><th>${labels.url}</th><th>${labels.note}</th></tr></thead><tbody>${items.map(item=>`<tr><td>${escape(labels.kinds[item.kind]||labels.kinds[6])}</td><td>${escape(item.title)}</td><td><a href="${escape(item.url)}">${escape(item.url)}</a></td><td>${escape(item.note)}</td></tr>`).join('')}</tbody></table>`}
      
     function buildDocument(){
@@ -572,7 +603,7 @@
     panel.querySelector('#pbPreview').onclick=renderPreview;
      const downloadButton=panel.querySelector('#pbDownload'),publishButton=panel.querySelector('#pbPublish');
       const personal=document.createElement('button');personal.type='button';personal.id='pbPrivateWord';personal.className='primary';personal.textContent=ru?'Скачать личный черновик Word':'Жеке жобаны Word форматында жүктеу';downloadButton.before(personal);downloadButton.hidden=true;downloadButton.style.display='none';
-      personal.onclick=()=>{if(!form.querySelector('[data-pb-field="4"]').value.trim()){status.textContent=ru?'Введите тему личного плана.':'Жеке жоспардың тақырыбын енгізіңіз.';return;}flushPlan();const {d,html}=buildDocument(),blob=new Blob(['\ufeff',html],{type:'application/msword;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(outputRu()?'Краткосрочный план — ':'Қысқа мерзімді жоспар — ')+(d.fields[4]||'план').replace(/[\\/:*?"<>|]/g,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);status.textContent=ru?'План и прикреплённые материалы подготовлены для Word':'Жоспар мен тіркелген материалдар Word құжатына дайын'};
+      personal.onclick=()=>{if(missingLessonFields().length){valid();return;}if(!form.querySelector('[data-pb-field="4"]').value.trim()){status.textContent=ru?'Введите тему личного плана.':'Жеке жоспардың тақырыбын енгізіңіз.';return;}flushPlan();const {d,html}=buildDocument(),blob=new Blob(['\ufeff',html],{type:'application/msword;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(outputRu()?'Краткосрочный план — ':'Қысқа мерзімді жоспар — ')+(d.fields[4]||'план').replace(/[\\/:*?"<>|]/g,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);status.textContent=ru?'План и прикреплённые материалы подготовлены для Word':'Жоспар мен тіркелген материалдар Word құжатына дайын'};
       publishButton.onclick=()=>{if(!valid())return;const author=panel.querySelector('#pbAuthor').value.trim(),rights=panel.querySelector('#pbRights');if(!author){status.textContent=ru?'Укажите имя или псевдоним автора.':'Автордың атын немесе лақап атын енгізіңіз.';panel.querySelector('#pbAuthor').focus();return}if(!rights.checked){status.textContent=ru?'Подтвердите право на публикацию плана.':'Жоспарды жариялауға құқығыңызды растаңыз.';rights.focus();return}scheduleServerSave(true)};
      panel.querySelector('#pbClear').onclick=async()=>{if(!confirm(ru?'Очистить сохранённый черновик?':'Сақталған нобайды тазартасыз ба?'))return;clearTimeout(serverSaveTimer);revision++;await serverSaveQueue;
       try{const response=await fetch('/api/planner/draft',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret})});if(!response.ok)throw Error();}
@@ -624,7 +655,7 @@
         const topicChoiceLabel=document.createElement('label');topicChoiceLabel.className='pb-field';topicChoiceLabel.textContent=ru?'Тема / параграф из оглавления':'Мазмұндағы тақырып / параграф';
         const topicChoice=document.createElement('select');topicChoice.id='pbTopicSelect';topicChoiceLabel.append(topicChoice);content.append(topicChoiceLabel);
         const topicHelp=document.createElement('p');topicHelp.className='pb-book-hint';topicHelp.setAttribute('aria-live','polite');content.append(topicHelp);
-        const ownTopic=document.createElement('details');ownTopic.id='pbOwnTopic';const ownSummary=document.createElement('summary');ownSummary.textContent=ru?'Ввести или изменить тему вручную':'Тақырыпты қолмен енгізу не өзгерту';ownTopic.append(ownSummary);content.append(ownTopic);
+        const ownTopic=document.createElement('details');ownTopic.id='pbOwnTopic';const ownSummary=document.createElement('summary');ownSummary.textContent=ru?'Ввести или изменить тему вручную':'Тақырыпты қолмен енгізу не өзгерту';ownTopic.open=true;ownTopic.append(ownSummary);content.append(ownTopic);
         const topicField=form.querySelector('[data-pb-field="4"]');topicField.id='pbLessonTopic';topicField.placeholder=ru?'Введите тему урока':'Сабақ тақырыбын енгізіңіз';ownTopic.append(topicField.closest('label'));
         const optional=document.createElement('details');optional.className='pb-source-details';const summary=document.createElement('summary');summary.textContent=ru?'Добавить текст параграфа или задания (необязательно)':'Параграф не тапсырма мәтінін қосу (міндетті емес)';optional.append(summary);content.append(optional);
         const labels=ru?['Страницы / параграф','Фрагмент учебника или задание (до 2000 символов)']:['Беттер / параграф','Оқулық үзіндісі не тапсырма (2000 таңбаға дейін)'];
@@ -878,7 +909,7 @@
       let previous=null,timer=0,initialGeneration=true;
       const selectionKey=d=>JSON.stringify([d.fields[0],d.fields[1],d.fields[4],d.textbook?.id,d.textbook?.title,d.textbook?.pages,d.documentLanguage]);
       let generatedSelection=old?.fields?.[4]?selectionKey(readData()):'';
-      const regenerate=()=>{const d=readData();if(!d.fields[0]||!d.fields[1]||!d.fields[4])return;
+      const regenerate=()=>{updateLessonHeader();if(missingLessonFields().length)return;const d=readData();if(!d.fields[0]||!d.fields[1]||!d.fields[4])return;
 
         if(textbookMode&&!d.textbook.title)return;
         const legacyRepair=initialGeneration&&old&&!old.editionRevision&&d.textbook?.id&&
@@ -985,6 +1016,7 @@
         previous=next;saveDraft();if(textbookMode){renderPreview();updateTextbookFlow();}const autoStatus=form.querySelector('#pbAutoStatus');if(autoStatus&&!confirmed?.length){autoStatus.style.cssText='border-left:4px solid #a86500;background:#fff4db;padding:12px;font-weight:bold';autoStatus.textContent=ru?'Черновик урока. Соответствие цели программе требует проверки.':'Сабақ жобасы. Мақсаттың бағдарламаға сәйкестігін тексеру қажет.';}else if(autoStatus){autoStatus.style.cssText='';autoStatus.textContent=ru?'План составлен автоматически. Проверьте задания по учебнику. При необходимости откройте «Изменить план»; затем скачайте личный Word или отправьте материал на проверку.':'Жоспар автоматты құрылды. Тапсырмаларды оқулықпен тексеріңіз. Қажет болса «Жоспарды өзгерту» бөлімін ашып, сақтаңыз және Word жүктеңіз.';}
       };
       flushPlan=()=>{clearTimeout(timer);regenerate();};const queue=()=>{clearTimeout(timer);timer=setTimeout(regenerate,450);};
+      lessonHeader.addEventListener('change',queue);lessonHeader.addEventListener('input',queue);
       [subjectSelect,gradeSelect,customSubjectInput,customGradeInput,form.querySelector('[data-pb-field="4"]'),docLang].forEach(el=>{el.addEventListener('input',queue);el.addEventListener('change',queue);});
       const note=panel.querySelector('.pb-language>span');if(note)note.textContent=ru?'Текст создаётся на языке готового плана. Язык обучения в классе фильтрует учебники. Названия параграфов и ваш текст сохраняются в оригинале.':'Жоспар мәтіні «Дайын жоспар тілі» бойынша құрылады. Сыныптың оқыту тілі тек оқулықтар тізімін сүзеді. Параграф атаулары мен өз мәтініңіз түпнұсқа тілінде сақталады.';
       if(textbookMode)['pbClassLevel','pbMethod','pbBookSelect','pbBookTitle','pbBookPages','pbBookText'].forEach(id=>{const input=form.querySelector('#'+id);input.addEventListener('input',queue);input.addEventListener('change',queue);});
